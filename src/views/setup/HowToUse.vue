@@ -17,6 +17,14 @@
 			<p class="shortcuts_description">a+3</p>
 		</li>
 		<li class="shortcuts_line">
+			<p class="shortcuts_shortcut">You can also start the name with $:</p>
+			<p class="shortcuts_description">$rent=1500 or $rent 1500</p>
+		</li>
+		<li class="shortcuts_line">
+			<p class="shortcuts_shortcut">Variables appear as tags, also where you use them:</p>
+			<p class="shortcuts_description">$rent*12</p>
+		</li>
+		<li class="shortcuts_line">
 			<p class="shortcuts_shortcut">You can create a variours variables and use like this</p>
 			<p class="shortcuts_description">(5+c)*myvar-g</p>
 		</li>

@@ -37,11 +37,11 @@
 <script lang="ts">
 import { defineComponent } from 'vue';
 import { evaluate, format } from 'mathjs';
+import { findNames, parseLine, replaceVariables, toSegments } from '../utils/variables';
 
 const MAX_HISTORY_STEPS = 30;
 const RESULT_PRECISION = 14;
 const TOAST_DURATION_MS = 1600;
-const VARIABLE_COLOR = '#4F9BE0';
 
 interface Line {
 	text: string;
@@ -162,11 +162,10 @@ export default defineComponent({
 					if (variable) known.add(variable);
 				}
 				if (line.variable) known.add(line.variable);
-				return line.text
-					.split(/([a-zA-Z_]+)/)
-					.map((part) => {
-						const safe = this.escapeHtml(part);
-						return known.has(part) ? '<span class="var" style="color:' + VARIABLE_COLOR + ';font-weight:bold">' + safe + '</span>' : safe;
+				return toSegments(line.text, known)
+					.map((segment) => {
+						const safe = this.escapeHtml(segment.text);
+						return segment.tag ? '<span class="tag">' + safe + '</span>' : safe;
 					})
 					.join('');
 			},
@@ -256,15 +255,12 @@ export default defineComponent({
 			}
 			this.calcSetVariable(line, index);
 			this.calcSetUsedVariable(line);
-			let variables = this.calcGetUsedVariableValues(line, index);
-			let expression = line.text;
-			if (variables !== undefined) {
-				expression = this.calcSetExpression(line, variables);
-			}
+			const variables = this.calcGetUsedVariableValues(line, index);
+			const expression = replaceVariables(parseLine(line.text).body, variables);
 			try {
 				const invalidTypes = ['function'];
 				line.expression = expression;
-				let result = evaluate(expression);
+				let result = expression === '' ? 0 : evaluate(expression);
 				if (invalidTypes.includes(typeof result)) {
 					throw new Error('Invalid result type');
 				}
@@ -275,76 +271,32 @@ export default defineComponent({
 			this.calcUpdateNextLines(index);
 		},
 		calcSetVariable(line: Line, index: number) {
-			let text = line.text.trim();
-			let olderVariable = line.variable;
-			if (!text.includes('=')) {
-				line.variable = undefined;
-				if (olderVariable) {
-					this.calcUpdateRemoveNextLines(index, olderVariable);
-				}
-				return;
-			}
-			let variable = text.split('=')[0];
-			variable = variable.replace(/\s/g, '');
-			if (variable === '') {
-				line.variable = undefined;
-				if (olderVariable) {
-					this.calcUpdateRemoveNextLines(index, olderVariable);
-				}
-				return;
-			}
-			if (variable === line.variable) {
+			const olderVariable = line.variable;
+			const { variable, body } = parseLine(line.text);
+			if (variable === olderVariable) {
 				return;
 			}
 			line.variable = variable;
 			if (olderVariable) {
 				this.calcUpdateRemoveNextLines(index, olderVariable);
 			}
-			line.text = variable + '=' + text.split('=')[1];
+			// the old `name = value` form has its spaces removed; `$name` lines stay as typed
+			if (variable !== undefined && !line.text.trim().startsWith('$')) {
+				line.text = variable + '=' + body;
+			}
 		},
 		calcSetUsedVariable(line: Line) {
-			let text = line.text.trim();
-			let maybeVariables:string[] = [];
-			text = text.split('=')[1];
-			if (text === undefined || text === '') {
-				text = line.text.trim();
-			}
-			maybeVariables = text.match(/[a-zA-Z_]+/g) || [];
-			line.usedVariable = maybeVariables;
+			line.usedVariable = findNames(parseLine(line.text).body);
 		},
 		calcGetUsedVariableValues(line: Line, index: number) {
-			let variables: Variables = {};
-			if (line.usedVariable === undefined) {
-				return;
-			}
-			line.usedVariable.forEach((variable) => {
-				let lines = this.lines.filter((line, i) => {
-					return i < index && line.variable === variable;
-				});
-				if (lines.length === 0) {
-					return;
+			const variables: Variables = {};
+			line.usedVariable?.forEach((variable) => {
+				const definitions = this.lines.filter((other, i) => i < index && other.variable === variable);
+				if (definitions.length > 0) {
+					variables[variable] = definitions[definitions.length - 1].result;
 				}
-				let lineIndex = lines.length - 1;
-				let value = lines[lineIndex].result;
-				variables[variable] = value;
 			});
 			return variables;
-		},
-		calcSetExpression(line: Line, variables: Variables) {
-			let text = line.text.trim();
-			if (line.variable !== undefined) {
-				text = text.split('=')[1];
-			}
-			if (line.usedVariable !== undefined) {
-				line.usedVariable.forEach((variable) => {
-					let value = variables[variable];
-					if (value === undefined) {
-						return;
-					}
-					text = text.replace(new RegExp(`\\b${variable}\\b`, 'g'), value.toString());
-				});
-			}
-			return text;
 		},
 		calcUpdateNextLines(index: number) {
 			let line = this.lines[index];
@@ -515,7 +467,8 @@ export default defineComponent({
 	text-align: left;
 }
 $text-color: #3FB27F;
-$variable-color: #4F9BE0;
+$tag-color: #3D4FB8;
+$tag-text-color: #E3E8FF;
 
 .input-wrap{
 	position: relative;
@@ -524,7 +477,10 @@ $variable-color: #4F9BE0;
 }
 .highlight{
 	position: absolute;
-	inset: 0;
+	// room around the text so the tag padding is not clipped
+	inset: -7px -9px;
+	padding: 7px 9px;
+	z-index: 0;
 	display: flex;
 	align-items: center;
 	white-space: pre;
@@ -533,8 +489,21 @@ $variable-color: #4F9BE0;
 	color: $text-color;
 	font: inherit;
 
-	:deep(.var){
-		color: $variable-color;
+	// the padding is painted around the text without taking space,
+	// otherwise the cursor of the input would drift from the text
+	:deep(.tag){
+		position: relative;
+		color: $tag-text-color;
+
+		&::before{
+			content: '';
+			position: absolute;
+			inset: -6px -7px;
+			background: $tag-color;
+			border: 1px solid #2b2d31;
+			border-radius: 6px;
+			z-index: -1;
+		}
 	}
 }
 .input{

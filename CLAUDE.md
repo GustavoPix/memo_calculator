@@ -23,7 +23,7 @@ Não há testes automatizados nem linter configurados (ver `docs/PLANO.md`).
 
 - Cada linha é `{ text, result, variable?, usedVariable?, expression? }`.
 - `prepareLineContext(i)` reavalia a linha e propaga para as linhas seguintes que usam a variável.
-- Linha `nome=expr` define a variável `nome`; vale para as linhas abaixo dela.
+- Linha `nome=expr` define a variável `nome`; vale para as linhas abaixo dela. `$nome=expr`, `$nome 10` e `$nome10` também definem, e toda variável (com ou sem `$`) aparece como tag (parsing em `src/utils/variables.ts`).
 - Sempre existe uma linha vazia no fim; duas vazias seguidas são colapsadas.
 
 ## Convenções
