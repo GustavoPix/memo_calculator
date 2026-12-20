@@ -1,12 +1,12 @@
 <template>
-	<div class="calculator">
+	<div class="calculator" @mousedown="onContainerMouseDown">
 		<ul>
 			<li
 				class="calculator-line"
 				:class="{'active': isActive == i}"
 				v-for="(line, i) in lines"
 				:key="'calc_line_' + i"
-				@click="selectInput(i, $event)"
+				@click="setFocusInput(i)"
 			>
 				<div class="top">
 					<p class="line">{{ i }}.</p>
@@ -41,6 +41,7 @@ import { evaluate, format } from 'mathjs';
 const MAX_HISTORY_STEPS = 30;
 const RESULT_PRECISION = 14;
 const TOAST_DURATION_MS = 1600;
+const VARIABLE_COLOR = '#4F9BE0';
 
 interface Line {
 	text: string;
@@ -55,15 +56,26 @@ interface Variables {
 }
 
 export default defineComponent({
+	props: {
+		visible: { type: Boolean, default: true }
+	},
 	data(){
 		return {
 			isActive: 0,
+				lastActive: 0,
 			lines: [] as Line[],
 			pressedKeys: [] as string[],
 				history: [] as string[][],
 				historyIndex: -1,
 				toast: { visible: false, message: '' },
 				toastTimer: undefined as ReturnType<typeof setTimeout> | undefined
+		}
+	},
+	watch: {
+		visible(value: boolean) {
+			if (value) {
+				this.focusCurrent();
+			}
 		}
 	},
 	computed: {
@@ -80,13 +92,30 @@ export default defineComponent({
 		},
 		focus(index: number) {
 			this.isActive = index;
+			this.lastActive = index;
 		},
 		blur() {
 			this.isActive = -1;
 		},
-		selectInput(index: number, event: Event) {
-			this.isActive = index;
-			(event.target as HTMLElement).querySelector('input')?.focus();
+		onContainerMouseDown(event: MouseEvent) {
+			if ((event.target as HTMLElement).tagName === 'INPUT') {
+				return;
+			}
+			// clicking anywhere else keeps the cursor in the calculator
+			event.preventDefault();
+			const li = (event.target as HTMLElement).closest('li');
+			if (!li) {
+				this.setFocusInput(this.lines.length - 1);
+			}
+		},
+		onWindowFocus() {
+			if (this.visible && document.activeElement?.tagName !== 'INPUT') {
+				this.focusCurrent();
+			}
+		},
+		focusCurrent() {
+			const index = Math.min(Math.max(this.lastActive, 0), this.lines.length - 1);
+			this.setFocusInput(index);
 		},
 		inputEventUp(index: number, event: KeyboardEvent) {
 			this.checkChangeLineKey(event);
@@ -137,7 +166,7 @@ export default defineComponent({
 					.split(/([a-zA-Z_]+)/)
 					.map((part) => {
 						const safe = this.escapeHtml(part);
-						return known.has(part) ? '<span class="var">' + safe + '</span>' : safe;
+						return known.has(part) ? '<span class="var" style="color:' + VARIABLE_COLOR + ';font-weight:bold">' + safe + '</span>' : safe;
 					})
 					.join('');
 			},
@@ -440,10 +469,14 @@ export default defineComponent({
 			this.showToast('All lines cleared');
 		}
 	},
+	beforeUnmount() {
+		window.removeEventListener('focus', this.onWindowFocus);
+	},
 	mounted() {
 		this.pushLine();
 		this.saveHistory();
 		this.setFocusInput(0);
+		window.addEventListener('focus', this.onWindowFocus);
 	}
 });
 </script>
