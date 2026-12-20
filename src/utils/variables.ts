@@ -10,7 +10,7 @@ export interface ParsedLine {
 
 export interface Segment {
 	text: string;
-	kind: 'text' | 'variable' | 'tag';
+	tag: boolean;
 }
 
 // `$a=1`, `$a 1` and `$a1` define `a`; `a=1` is the old form
@@ -45,11 +45,5 @@ export function toSegments(text: string, known: Set<string>): Segment[] {
 	return text
 		.split(/(\$?[a-zA-Z_]+)/)
 		.filter((part) => part !== '')
-		.map((part) => {
-			const isTag = part.startsWith('$');
-			if (!known.has(isTag ? part.slice(1) : part)) {
-				return { text: part, kind: 'text' };
-			}
-			return { text: part, kind: isTag ? 'tag' : 'variable' };
-		});
+		.map((part) => ({ text: part, tag: known.has(part.replace(/^\$/, '')) }));
 }

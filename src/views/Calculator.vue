@@ -42,7 +42,6 @@ import { findNames, parseLine, replaceVariables, toSegments } from '../utils/var
 const MAX_HISTORY_STEPS = 30;
 const RESULT_PRECISION = 14;
 const TOAST_DURATION_MS = 1600;
-const VARIABLE_COLOR = '#4F9BE0';
 
 interface Line {
 	text: string;
@@ -166,13 +165,7 @@ export default defineComponent({
 				return toSegments(line.text, known)
 					.map((segment) => {
 						const safe = this.escapeHtml(segment.text);
-						if (segment.kind === 'tag') {
-							return '<span class="tag">' + safe + '</span>';
-						}
-						if (segment.kind === 'variable') {
-							return '<span class="var" style="color:' + VARIABLE_COLOR + ';font-weight:bold">' + safe + '</span>';
-						}
-						return safe;
+						return segment.tag ? '<span class="tag">' + safe + '</span>' : safe;
 					})
 					.join('');
 			},
@@ -474,7 +467,6 @@ export default defineComponent({
 	text-align: left;
 }
 $text-color: #3FB27F;
-$variable-color: #4F9BE0;
 $tag-color: #3D4FB8;
 $tag-text-color: #E3E8FF;
 
@@ -496,10 +488,6 @@ $tag-text-color: #E3E8FF;
 	pointer-events: none;
 	color: $text-color;
 	font: inherit;
-
-	:deep(.var){
-		color: $variable-color;
-	}
 
 	// the padding is painted around the text without taking space,
 	// otherwise the cursor of the input would drift from the text
