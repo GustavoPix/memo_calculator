@@ -478,8 +478,8 @@ $tag-text-color: #E3E8FF;
 .highlight{
 	position: absolute;
 	// room around the text so the tag padding is not clipped
-	inset: -5px -7px;
-	padding: 5px 7px;
+	inset: -7px -9px;
+	padding: 7px 9px;
 	z-index: 0;
 	display: flex;
 	align-items: center;
@@ -498,7 +498,7 @@ $tag-text-color: #E3E8FF;
 		&::before{
 			content: '';
 			position: absolute;
-			inset: -4px -5px;
+			inset: -6px -7px;
 			background: $tag-color;
 			border: 1px solid #2b2d31;
 			border-radius: 6px;
