@@ -1,0 +1,71 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  # Em PR: só testa o build, não publica nada
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - package.json
+      - electron-builder.json5
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Conferir tag x versão do package.json
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: |
+          version="v$(node -p "require('./package.json').version")"
+          if [ "$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME diferente da versão $version do package.json"
+            exit 1
+          fi
+
+      # package-lock.json está no .gitignore, por isso não dá para usar `npm ci`
+      - run: npm install
+
+      - run: npm run build -- --publish never
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: installer-${{ runner.os }}
+          path: |
+            release/*/*.exe
+            release/*/*.AppImage
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: installers
+          merge-multiple: true
+
+      - name: Criar a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          find installers -type f
+          gh release create "$GITHUB_REF_NAME" $(find installers -type f) \
+            --title "V${GITHUB_REF_NAME#v}" --generate-notes --verify-tag

@@ -43,3 +43,9 @@ Não há testes automatizados nem linter configurados (ver `docs/PLANO.md`).
 
 - Antes de rodar código/comandos que alterem algo, perguntar ao Gustavo (preferência dele).
 - Explicações simples, objetivas e didáticas, com visuais quando ajudar.
+
+## Release
+
+1. PR mudando a versão: `npm version X.Y.Z --no-git-tag-version`.
+2. Após o merge, na `master`: `git tag vX.Y.Z; git push origin vX.Y.Z`.
+3. A action `.github/workflows/release.yml` gera os instaladores (Windows e Linux) e cria a release. Não há auto-update.
