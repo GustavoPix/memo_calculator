@@ -21,6 +21,22 @@
 			<p class="shortcuts_description">Insert new line with result this line</p>
 		</li>
 		<li class="shortcuts_line">
+			<p class="shortcuts_shortcut">Ctrl + Z</p>
+			<p class="shortcuts_description">Undo (up to 30 steps)</p>
+		</li>
+		<li class="shortcuts_line">
+			<p class="shortcuts_shortcut">Ctrl + Y, Ctrl + Shift + Z</p>
+			<p class="shortcuts_description">Redo</p>
+		</li>
+		<li class="shortcuts_line">
+			<p class="shortcuts_shortcut">Ctrl + Z</p>
+			<p class="shortcuts_description">Undo (up to 30 steps)</p>
+		</li>
+		<li class="shortcuts_line">
+			<p class="shortcuts_shortcut">Ctrl + Y, Ctrl + Shift + Z</p>
+			<p class="shortcuts_description">Redo</p>
+		</li>
+		<li class="shortcuts_line">
 			<p class="shortcuts_shortcut">Esc</p>
 			<p class="shortcuts_description">Clear all lines</p>
 		</li>

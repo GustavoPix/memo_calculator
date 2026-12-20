@@ -4,7 +4,7 @@
       @changePage="changePage"
       :page="page"
     />
-    <Calculator v-show="isCalculatorVisible" />
+    <Calculator v-show="isCalculatorVisible" :visible="isCalculatorVisible" />
     <Setup v-show="isSetupVisible"/>
   </div>
 </template>
